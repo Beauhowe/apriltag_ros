@@ -1,5 +1,7 @@
 # AprilTag ROS 2 Node
 
+[English](README.md) | [简体中文](README_CN.md)
+
 This ROS 2 node uses the AprilTag library to detect AprilTags in images and publish their pose, id and additional metadata.
 
 For more information on AprilTag, the paper and the reference implementation: https://april.eecs.umich.edu/software/apriltag.html
@@ -13,6 +15,27 @@ When this repository is cloned into a ROS 2 workspace source directory, run the 
 ```
 
 The script checks out `apriltag` v3.4.5 and `apriltag_msgs` 2.0.2. Existing Git repositories are left unchanged, so the script can be run repeatedly without overwriting local work.
+
+## Build from source (ROS 2 Humble)
+
+The following commands assume that this repository is located at `src/apriltag_ros` in a ROS 2 workspace. Set `APRILTAG_WS` to the actual workspace path before running them:
+
+```sh
+export APRILTAG_WS=/path/to/ros2_ws
+source /opt/ros/humble/setup.bash
+
+cd "${APRILTAG_WS}/src"
+./apriltag_ros/fetch_dependencies.sh
+
+cd "${APRILTAG_WS}"
+rosdep install \
+    --from-paths src/apriltag src/apriltag_msgs src/apriltag_ros \
+    --ignore-src -r -y --rosdistro humble
+colcon build --symlink-install --packages-up-to apriltag_ros
+source "${APRILTAG_WS}/install/setup.bash"
+```
+
+The `--packages-up-to` option builds `apriltag`, `apriltag_msgs`, and `apriltag_ros` in dependency order. In each new terminal, set `APRILTAG_WS` again and source both `/opt/ros/humble/setup.bash` and `${APRILTAG_WS}/install/setup.bash` before using the package.
 
 ## Topics
 
@@ -76,13 +99,37 @@ See [tags_36h11.yaml](cfg/tags_36h11.yaml) for an example configuration that pub
 
 ### Standalone Executable
 
-The `apriltag_node` executable can be launched with topic remappings and a configuration file:
+First start the camera driver and use `ros2 topic list` to find its rectified image and matching `CameraInfo` topics. Then launch `apriltag_node`, replacing the two example camera topics when necessary:
+
 ```sh
+source /opt/ros/humble/setup.bash
+source "${APRILTAG_WS}/install/setup.bash"
+
 ros2 run apriltag_ros apriltag_node --ros-args \
-    -r image_rect:=/camera/image \
+    -r image_rect:=/camera/image_rect \
     -r camera_info:=/camera/camera_info \
-    --params-file `ros2 pkg prefix apriltag_ros`/share/apriltag_ros/cfg/tags_36h11.yaml
+    --params-file "$(ros2 pkg prefix apriltag_ros)/share/apriltag_ros/cfg/tags_36h11.yaml"
 ```
+
+The image must be rectified, and its resolution and timestamp must match the selected `CameraInfo`. Before launching, update [tags_36h11.yaml](cfg/tags_36h11.yaml) for the printed tags:
+
+- `family`: tag family, for example `36h11`.
+- `size`: physical tag edge length in metres; this controls the TF translation scale.
+- `tag.ids`: IDs to publish. Use an empty list (`[]`) to accept every detected ID.
+- `tag.frames`: optional TF child-frame names; when set, its length must match `tag.ids`.
+- `tag.sizes`: optional per-tag sizes; when set, its length must match `tag.ids`.
+- `qos_profile`: use `sensor_data` if the camera publishes images with Best Effort reliability and the node receives no images with `default`.
+
+Check that the node is running and inspect its output with:
+
+```sh
+ros2 node info /apriltag
+ros2 topic hz /detections
+ros2 topic echo /detections
+ros2 run tf2_ros tf2_echo camera_color_optical_frame tag_0
+```
+
+Replace `camera_color_optical_frame` and `tag_0` with the image header frame and configured tag frame. If detections are published but no TF is available, verify that `CameraInfo` contains valid calibration values and that `pose_estimation_method` is not empty.
 
 ### Composable Node
 
