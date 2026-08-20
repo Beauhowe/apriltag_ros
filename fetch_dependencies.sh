@@ -40,4 +40,9 @@ clone_dependency \
     "https://github.com/christianrauch/apriltag_msgs.git" \
     "2.0.2"
 
+clone_dependency \
+    "image_pipeline" \
+    "https://github.com/ros-perception/image_pipeline.git" \
+    "humble"
+
 echo "[DONE] Dependencies are available in ${SOURCE_DIR}"

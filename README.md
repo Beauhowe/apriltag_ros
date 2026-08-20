@@ -8,13 +8,13 @@ For more information on AprilTag, the paper and the reference implementation: ht
 
 ## Source dependencies
 
-When this repository is cloned into a ROS 2 workspace source directory, run the helper script to clone the required `apriltag` and `apriltag_msgs` packages next to `apriltag_ros`:
+When this repository is cloned into a ROS 2 workspace source directory, run the helper script to clone `apriltag`, `apriltag_msgs`, and the `image_pipeline` source used for image rectification next to `apriltag_ros`:
 
 ```sh
 ./apriltag_ros/fetch_dependencies.sh
 ```
 
-The script checks out `apriltag` v3.4.5 and `apriltag_msgs` 2.0.2. Existing Git repositories are left unchanged, so the script can be run repeatedly without overwriting local work.
+The script checks out `apriltag` v3.4.5, `apriltag_msgs` 2.0.2, and the ROS 2 Humble branch of `image_pipeline`. Existing Git repositories are left unchanged, so the script can be run repeatedly without overwriting local work.
 
 ## Build from source (ROS 2 Humble)
 
@@ -30,12 +30,14 @@ cd "${APRILTAG_WS}/src"
 cd "${APRILTAG_WS}"
 rosdep install \
     --from-paths src/apriltag src/apriltag_msgs src/apriltag_ros \
+                 src/image_pipeline/image_proc \
+                 src/image_pipeline/tracetools_image_pipeline \
     --ignore-src -r -y --rosdistro humble
-colcon build --symlink-install --packages-up-to apriltag_ros
+colcon build --symlink-install --packages-up-to apriltag_ros image_proc
 source "${APRILTAG_WS}/install/setup.bash"
 ```
 
-The `--packages-up-to` option builds `apriltag`, `apriltag_msgs`, and `apriltag_ros` in dependency order. In each new terminal, set `APRILTAG_WS` again and source both `/opt/ros/humble/setup.bash` and `${APRILTAG_WS}/install/setup.bash` before using the package.
+The `--packages-up-to` option builds `apriltag`, `apriltag_msgs`, `apriltag_ros`, and the `image_proc` rectification node in dependency order. In each new terminal, set `APRILTAG_WS` again and source both `/opt/ros/humble/setup.bash` and `${APRILTAG_WS}/install/setup.bash` before using the packages.
 
 ## Topics
 

@@ -8,13 +8,13 @@
 
 ## 源码依赖
 
-将本仓库克隆到 ROS 2 工作区的源码目录后，运行辅助脚本，把所需的 `apriltag` 和 `apriltag_msgs` 包克隆到 `apriltag_ros` 的同级目录：
+将本仓库克隆到 ROS 2 工作区的源码目录后，运行辅助脚本，把 `apriltag`、`apriltag_msgs` 和用于图像去畸变的 `image_pipeline` 源码克隆到 `apriltag_ros` 的同级目录：
 
 ```sh
 ./apriltag_ros/fetch_dependencies.sh
 ```
 
-脚本会检出 `apriltag` v3.4.5 和 `apriltag_msgs` 2.0.2。目标目录中已经存在 Git 仓库时，脚本会直接跳过，因此可以重复执行，不会覆盖本地修改。
+脚本会检出 `apriltag` v3.4.5、`apriltag_msgs` 2.0.2 和 `image_pipeline` 的 ROS 2 Humble 分支。目标目录中已经存在 Git 仓库时，脚本会直接跳过，因此可以重复执行，不会覆盖本地修改。
 
 ## 从源码编译（ROS 2 Humble）
 
@@ -30,12 +30,14 @@ cd "${APRILTAG_WS}/src"
 cd "${APRILTAG_WS}"
 rosdep install \
     --from-paths src/apriltag src/apriltag_msgs src/apriltag_ros \
+                 src/image_pipeline/image_proc \
+                 src/image_pipeline/tracetools_image_pipeline \
     --ignore-src -r -y --rosdistro humble
-colcon build --symlink-install --packages-up-to apriltag_ros
+colcon build --symlink-install --packages-up-to apriltag_ros image_proc
 source "${APRILTAG_WS}/install/setup.bash"
 ```
 
-`--packages-up-to` 会按照依赖顺序编译 `apriltag`、`apriltag_msgs` 和 `apriltag_ros`。每次打开新终端后，都需要重新设置 `APRILTAG_WS`，并依次加载 `/opt/ros/humble/setup.bash` 和 `${APRILTAG_WS}/install/setup.bash`。
+`--packages-up-to` 会按照依赖顺序编译 `apriltag`、`apriltag_msgs`、`apriltag_ros` 和 `image_proc` 去畸变节点。每次打开新终端后，都需要重新设置 `APRILTAG_WS`，并依次加载 `/opt/ros/humble/setup.bash` 和 `${APRILTAG_WS}/install/setup.bash`。
 
 ## 话题
 
